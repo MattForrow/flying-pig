@@ -52,6 +52,19 @@
     touch-action: manipulation;
   }
   #fs[hidden] { display: none; }
+  .home {                                   /* link back to the games list */
+    font: bold 12px "Courier New", monospace;
+    color: #333;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.7);
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 4px 8px;
+    opacity: 0.6;
+    touch-action: manipulation;
+  }
+  #homeTop { position: fixed; top: 6px; left: 6px; z-index: 11; }   /* desktop; touch uses the one in #mid */
+  html.touch #homeTop { display: none; }
   canvas {
     /* As wide as the window allows, but never taller than the space under the title / above the help text */
     width: min(95vw, calc((100vh - 170px) * 2.6667));
@@ -125,14 +138,16 @@
   html.touch .pad .btn { flex: 1; }
   html.touch #mid {
     grid-area: mid;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    display: grid;                    /* swap + full screen side by side, HOME underneath */
+    grid-template-columns: auto auto;
     justify-content: center;
-    gap: 8px;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
     padding: 0 6px;
   }
   html.touch #mid #fs { position: static; z-index: auto; opacity: 0.6; }
+  html.touch #homeMid { grid-column: 1 / -1; }
 
   /* ---------- "Please rotate" screen ---------- */
   #rotate {
@@ -169,6 +184,7 @@
 </style>
 </head>
 <body>
+<a class="home" id="homeTop" href="../">HOME</a>
 <h1>FLYING PIG</h1>
 <div id="row">
   <canvas id="game" width="800" height="300"></canvas>
@@ -179,6 +195,7 @@
   <div id="mid">
     <button id="swap" type="button" aria-label="Swap the controls to the other sides">&lt;&gt;</button>
     <button id="fs" type="button" hidden aria-label="Toggle full screen">FULL</button>
+    <a class="home" id="homeMid" href="../">HOME</a>
   </div>
   <div class="pad" id="padFly">
     <div class="btn" id="bUp">&uarr;</div>
