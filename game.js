@@ -213,6 +213,12 @@
     });
     document.addEventListener("fullscreenchange", sync);
     document.addEventListener("webkitfullscreenchange", sync);
+
+    // Turning the device to portrait leaves full screen (the game is paused there anyway)
+    const portrait = window.matchMedia("(orientation: portrait)");
+    const onTurn = () => { if (portrait.matches && isFull()) exit.call(document); };
+    if (portrait.addEventListener) portrait.addEventListener("change", onTurn);
+    else if (portrait.addListener) portrait.addListener(onTurn);
   }
   if (isTouch) setupFullscreen();
 
