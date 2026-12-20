@@ -53,7 +53,8 @@
   }
   #fs[hidden] { display: none; }
   canvas {
-    width: min(95vw, 800px);
+    /* As wide as the window allows, but never taller than the space under the title / above the help text */
+    width: min(95vw, calc((100vh - 170px) * 2.6667));
     height: auto;
     border: 2px solid #333;
     background: #fff;
@@ -62,7 +63,7 @@
   p { margin: 10px 0 0; font-size: 14px; text-align: center; }
 
   /* ---------- Joystick (only shown on touch devices) ---------- */
-  #pad, #rotate { display: none; }
+  #pad, #mid, #rotate { display: none; }
 
   #stick {
     position: relative;
@@ -98,10 +99,6 @@
     pointer-events: none;
   }
   #swap {
-    position: absolute;
-    bottom: 10px;
-    left: 50%;
-    transform: translateX(-50%);
     font: bold 14px "Courier New", monospace;
     color: #333;
     background: transparent;
@@ -111,26 +108,48 @@
     opacity: 0.6;
   }
 
-  html.touch { --stick: min(120px, 34vh); }
-  html.touch body { width: 100%; }
-  html.touch h1, html.touch p { display: none; }
-  html.touch body.swap #row { flex-direction: row-reverse; }
-  html.touch canvas {
-    width: min(800px, calc(100vw - var(--stick) - 70px), calc((100vh - 12px) * 2.6667));
-  }
-  html.touch #pad {
-    display: flex;
-    position: relative;
-    align-items: center;
-    justify-content: center;
-    width: calc(var(--stick) + 30px);
-    height: 100vh;
-    touch-action: none;
+  /* Touch layout (same idea as Mouse Run): the game fills the width, with a strip underneath
+     holding the joystick on one side, and the swap / full screen buttons in the middle.
+     --strip is the height of that strip; --cw is the width of the game (the canvas is 8:3,
+     so it is limited by the width of the screen or by the height left above the strip). */
+  html.touch {
+    --vh: 100vh;
+    --strip: clamp(84px, calc(var(--vh) * 0.25), 150px);
+    --stick: calc(var(--strip) - 14px);
+    --cw: min(100vw, calc((var(--vh) - var(--strip)) * 2.6667));
   }
   @supports (height: 100dvh) {
-    html.touch canvas { width: min(800px, calc(100vw - var(--stick) - 70px), calc((100dvh - 12px) * 2.6667)); }
-    html.touch #pad { height: 100dvh; }
+    html.touch { --vh: 100dvh; }
   }
+  html.touch body { width: 100%; }
+  html.touch h1, html.touch p { display: none; }
+  html.touch #row {
+    display: grid;
+    width: var(--cw);
+    gap: 0;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-areas: "game game game" "pad mid .";
+  }
+  html.touch body.swap #row { grid-template-areas: "game game game" ". mid pad"; }
+  html.touch canvas { grid-area: game; width: 100%; border: 0; }
+  html.touch #pad {
+    grid-area: pad;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--strip);
+    touch-action: none;
+  }
+  html.touch #mid {
+    grid-area: mid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 6px;
+  }
+  html.touch #mid #fs { position: static; z-index: auto; opacity: 0.6; }
 
   /* ---------- "Please rotate" screen ---------- */
   #rotate {
@@ -169,11 +188,14 @@
 <body>
 <h1>FLYING PIG</h1>
 <div id="row">
+  <canvas id="game" width="800" height="300"></canvas>
   <div id="pad">
     <div id="stick"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i><div id="knob"></div></div>
-    <button id="swap" type="button" aria-label="Move the joystick to the other side">&lt;&gt;</button>
   </div>
-  <canvas id="game" width="800" height="300"></canvas>
+  <div id="mid">
+    <button id="swap" type="button" aria-label="Move the joystick to the other side">&lt;&gt;</button>
+    <button id="fs" type="button" hidden aria-label="Toggle full screen">FULL</button>
+  </div>
 </div>
 <p>Arrow keys / WASD = fly (Space = up) &nbsp;|&nbsp; mouse: click &amp; hold = fly toward the pointer &nbsp;|&nbsp; R = restart<br>
 Don't touch eagles, trees, clouds, the sun/moon or the ground!<br>
@@ -182,7 +204,6 @@ When a huge cloud appears, pick a side: fly above it or below it.</p>
   <div class="phone"></div>
   <div>Please rotate your device<br>to landscape to play.<br><small>(The game is paused.)</small></div>
 </div>
-<button id="fs" type="button" hidden aria-label="Toggle full screen">FULL</button>
 <script src="game.js"></script>
 </body>
 </html>
