@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Flying Pig</title>
+<!-- Lets "Add to Home Screen" open the game full screen (the only way on iPhone) -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flying Pig">
+<meta name="theme-color" content="#f7f7f7">
+<link rel="manifest" href="manifest.webmanifest">
 <script>
   // Touch devices get the on-screen joystick and the landscape layout.
   // (Add ?touch=1 to the address to force this on a desktop, for testing.)
@@ -31,6 +37,21 @@
   }
   h1 { margin: 0 0 12px; font-size: 22px; letter-spacing: 2px; }
   #row { display: flex; align-items: center; gap: 12px; }
+  #fs {                                     /* full screen button (shown by game.js when supported) */
+    position: fixed;
+    top: 6px;
+    right: 6px;
+    z-index: 11;
+    font: bold 12px "Courier New", monospace;
+    color: #333;
+    background: rgba(255, 255, 255, 0.7);
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 4px 8px;
+    opacity: 0.6;
+    touch-action: manipulation;
+  }
+  #fs[hidden] { display: none; }
   canvas {
     width: min(95vw, 800px);
     height: auto;
@@ -161,6 +182,7 @@ When a huge cloud appears, pick a side: fly above it or below it.</p>
   <div class="phone"></div>
   <div>Please rotate your device<br>to landscape to play.<br><small>(The game is paused.)</small></div>
 </div>
+<button id="fs" type="button" hidden aria-label="Toggle full screen">FULL</button>
 <script src="game.js"></script>
 </body>
 </html>
