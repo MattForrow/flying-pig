@@ -200,19 +200,23 @@
     sync();
     btn.addEventListener("click", () => {
       if (isFull()) { exit.call(document); return; }
-      let result;
-      try { result = request.call(root); } catch (err) { return; }
-      // Android can also lock the screen to landscape once it is full screen
-      Promise.resolve(result).then(() => screen.orientation.lock("landscape")).catch(() => {});
+      // (No screen-orientation lock: a locked screen could never turn to portrait, and then
+      // the "leave full screen in portrait" below would never run.)
+      try { request.call(root); } catch (err) { /* not allowed right now */ }
     });
     document.addEventListener("fullscreenchange", sync);
     document.addEventListener("webkitfullscreenchange", sync);
 
     // Turning the device to portrait leaves full screen (the game is paused there anyway)
+    // Listens to several events because browsers differ in which ones fire while in full screen.
     const portrait = window.matchMedia("(orientation: portrait)");
-    const onTurn = () => { if (portrait.matches && isFull()) exit.call(document); };
+    const onTurn = () => {
+      if ((portrait.matches || window.innerHeight > window.innerWidth) && isFull()) exit.call(document);
+    };
     if (portrait.addEventListener) portrait.addEventListener("change", onTurn);
     else if (portrait.addListener) portrait.addListener(onTurn);
+    window.addEventListener("resize", onTurn);
+    window.addEventListener("orientationchange", onTurn);
   }
   if (isTouch) setupFullscreen();
 
