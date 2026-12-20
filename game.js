@@ -106,7 +106,7 @@
     pointer = null;
   });
 
-  // On touch devices the joystick steers; the canvas only starts / restarts the game.
+  // On touch devices the on-screen buttons steer; the canvas only starts / restarts the game.
   // With a mouse, click-and-hold on the canvas still flies the pig toward the pointer.
   const isTouch = document.documentElement.classList.contains("touch");
 
@@ -125,53 +125,47 @@
   canvas.addEventListener("pointerup", releasePointer);
   canvas.addEventListener("pointercancel", releasePointer);
 
-  // ---------- On-screen joystick (touch devices) ----------
-  // joy.x / joy.y are -1..1 (analog). They feed the same movement code as the keys.
-  const joy = { x: 0, y: 0, id: null };
-  const JOY_DEAD_ZONE = 0.18;
-  const pad = document.getElementById("pad");
-  const stick = document.getElementById("stick");
-  const knob = document.getElementById("knob");
+  // ---------- On-screen buttons (touch devices) ----------
+  // Each button holds one direction. They feed the same movement code as the keys, so you can
+  // hold two at once (e.g. up + right to fly diagonally).
+  const touchDir = { left: false, right: false, up: false, down: false };
   const swapBtn = document.getElementById("swap");
 
-  function moveJoystick(e) {
-    const r = stick.getBoundingClientRect();
-    const radius = r.width / 2;
-    let dx = (e.clientX - (r.left + radius)) / radius;
-    let dy = (e.clientY - (r.top + radius)) / radius;
-    const len = Math.hypot(dx, dy);
-    if (len > 1) { dx /= len; dy /= len; }                 // keep the stick inside its circle
-    // The knob follows the finger (up to ~60% of the radius so it stays inside the ring)
-    knob.style.transform = "translate(" + (dx * radius * 0.6) + "px," + (dy * radius * 0.6) + "px)";
-    // Dead zone in the middle, then rescale so the output still reaches full strength at the edge
-    const mag = Math.min(len, 1);
-    const scaled = mag < JOY_DEAD_ZONE ? 0 : (mag - JOY_DEAD_ZONE) / (1 - JOY_DEAD_ZONE);
-    joy.x = mag === 0 ? 0 : (dx / mag) * scaled;
-    joy.y = mag === 0 ? 0 : (dy / mag) * scaled;
+  // Let go of every on-screen button (used when the game is paused in portrait)
+  function releaseTouch() {
+    touchDir.left = touchDir.right = touchDir.up = touchDir.down = false;
+    for (const id of ["bLeft", "bRight", "bUp", "bDown"]) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("down");
+    }
   }
 
-  function releaseJoystick() {
-    joy.x = 0; joy.y = 0; joy.id = null;
-    knob.style.transform = "";
-  }
-
-  if (isTouch && pad) {
-    pad.addEventListener("pointerdown", (e) => {
-      if (e.target === swapBtn) return;
+  // Each button tracks its own finger, so several can be held together.
+  function bindButton(id, dir) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    let pid = null;
+    const release = () => { if (pid !== null) { pid = null; el.classList.remove("down"); touchDir[dir] = false; } };
+    el.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      if (joy.id !== null) return;                          // already tracking one finger
-      joy.id = e.pointerId;
-      try { pad.setPointerCapture(e.pointerId); } catch (err) { /* capture is only a convenience */ }
+      if (pid !== null) return;
+      pid = e.pointerId;
+      try { el.setPointerCapture(pid); } catch (err) { /* capture is only a convenience */ }
+      el.classList.add("down");
       if (gameOver) restartIfReady(); else started = true;
-      moveJoystick(e);
+      touchDir[dir] = true;
     });
-    pad.addEventListener("pointermove", (e) => {
-      if (e.pointerId === joy.id) { e.preventDefault(); moveJoystick(e); }
-    });
-    const endJoystick = (e) => { if (e.pointerId === joy.id) releaseJoystick(); };
-    pad.addEventListener("pointerup", endJoystick);
-    pad.addEventListener("pointercancel", endJoystick);
-    window.addEventListener("blur", releaseJoystick);
+    const end = (e) => { if (e.pointerId === pid) release(); };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    window.addEventListener("blur", release);
+  }
+
+  if (isTouch) {
+    bindButton("bLeft", "left");
+    bindButton("bRight", "right");
+    bindButton("bUp", "up");
+    bindButton("bDown", "down");
 
     // Swap sides (remembered for next time)
     const applySide = (swapped) => document.body.classList.toggle("swap", swapped);
@@ -473,10 +467,12 @@
     if (DOWN_KEYS.some(k => keys[k])) dirY += 1;
     if (LEFT_KEYS.some(k => keys[k])) dirX -= 1;
     if (RIGHT_KEYS.some(k => keys[k])) dirX += 1;
-    if (joy.id !== null) {                  // joystick: analog, so a gentle push is a gentle move
-      if (dirX === 0) dirX = joy.x;
-      if (dirY === 0) dirY = joy.y;
-    }
+    if (touchDir.up) dirY -= 1;             // on-screen buttons
+    if (touchDir.down) dirY += 1;
+    if (touchDir.left) dirX -= 1;
+    if (touchDir.right) dirX += 1;
+    dirX = clamp(dirX, -1, 1);
+    dirY = clamp(dirY, -1, 1);
     if (pointer !== null) {
       if (dirY === 0) dirY = clamp((pointer.y - pig.y) / 25, -1, 1);
       if (dirX === 0) dirX = clamp((pointer.x - pig.x) / 25, -1, 1);
@@ -856,7 +852,7 @@
     ctx.textAlign = "center";
     if (!started) {
       ctx.font = "bold 22px 'Courier New', monospace";
-      ctx.fillText(isTouch ? "Use the joystick to start" : "Press an arrow key or touch to start", W / 2, 90);
+      ctx.fillText(isTouch ? "Press a button to start" : "Press an arrow key or touch to start", W / 2, 90);
       ctx.font = "14px 'Courier New', monospace";
       ctx.fillText("Avoid eagles, trees, clouds, the sun/moon and the ground!", W / 2, 115);
     }
@@ -864,7 +860,7 @@
       ctx.font = "bold 36px 'Courier New', monospace";
       ctx.fillText("GAME OVER", W / 2, 110);
       ctx.font = "16px 'Courier New', monospace";
-      ctx.fillText(isTouch ? "Tap the screen or joystick to restart" : "Press SPACE, R or tap to restart", W / 2, 140);
+      ctx.fillText(isTouch ? "Tap the screen or a button to restart" : "Press SPACE, R or tap to restart", W / 2, 140);
     }
   }
 
@@ -873,7 +869,7 @@
     if (!lastTime) lastTime = t;
     const dt = Math.min((t - lastTime) / (1000 / 60), 3);   // clamp after tab switches
     lastTime = t;
-    if (isPaused()) releaseJoystick();       // portrait: frozen until the device is rotated back
+    if (isPaused()) releaseTouch();          // portrait: frozen until the device is rotated back
     else update(dt);
     render();
     requestAnimationFrame(loop);
